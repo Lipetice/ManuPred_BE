@@ -143,7 +143,7 @@ app:
     provedor: ${IA_PROVEDOR:gemini}
     api-key: ${IA_API_KEY:}
     # CORREÇÃO: modelo estável e mais leve para evitar os erros 503 intermitentes
-    modelo: ${IA_MODELO:gemini-3.5-flash-lite}
+    modelo: ${IA_MODELO:oiikopkp}
     # A primeira chamada ao Gemini às vezes demora; com 40s fica mais tolerante
     timeout-segundos: ${IA_TIMEOUT:40}
     limite-por-minuto: ${IA_LIMITE_MINUTO:10}

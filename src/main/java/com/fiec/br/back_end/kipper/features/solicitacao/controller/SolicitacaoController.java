@@ -273,18 +273,34 @@ public class SolicitacaoController {
         return solicitacaoService.atualizarPrioridade(id, prioridade, u.getId());
     }
 
-    @Operation(summary = "Atribuir técnico")
+    @Operation(summary = "Atribuir técnico",
+            description = "ADMIN e SUPERVISOR atribuem qualquer técnico. FUNCIONARIO (técnico) só pode assumir "
+                    + "o chamado para si mesmo, e apenas se ele ainda não tiver outro técnico responsável.")
     @McpTool(name = "atribuir_tecnico_chamado",
             description = "Define o técnico responsável por um chamado. Use 'listar_usuarios' para achar o ID do técnico. "
-                    + "Apenas ADMIN e SUPERVISOR.",
+                    + "ADMIN e SUPERVISOR atribuem qualquer técnico; FUNCIONARIO só pode assumir o chamado para si mesmo "
+                    + "(e só se ainda não houver outro técnico responsável).",
             annotations = @McpTool.McpAnnotations(title = "Atribuir técnico",
                     readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = false))
-    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','FUNCIONARIO')")
     @PatchMapping("/{id}/tecnico")
     public SolicitacaoResponseDTO atribuirTecnico(
             @McpToolParam(description = "ID (UUID) do chamado") @PathVariable UUID id,
             @McpToolParam(description = "ID (UUID) do usuário técnico") @RequestParam UUID tecnicoId) {
         Users u = getUsuarioLogado();
+
+        // Técnico (FUNCIONARIO) só pode "assumir": atribuir o chamado a si mesmo,
+        // e sem tirar o chamado de outro técnico que já esteja responsável por ele.
+        if (!isSupervisor(u)) {
+            if (!u.getId().equals(tecnicoId)) {
+                throw new AccessDeniedException("Técnico só pode assumir chamados para si mesmo.");
+            }
+            SolicitacaoResponseDTO atual = solicitacaoService.buscarPorId(id);
+            if (atual.tecnicoResponsavelId() != null && !atual.tecnicoResponsavelId().equals(u.getId())) {
+                throw new AccessDeniedException("Este chamado já tem outro técnico responsável.");
+            }
+        }
+
         return solicitacaoService.atribuirTecnico(id, tecnicoId, u.getId());
     }
 
